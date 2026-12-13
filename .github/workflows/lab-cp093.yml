@@ -1,0 +1,32 @@
+name: Lab pytest plugin qualification
+on:
+  push:
+    branches: [lab/cp093-pytest-plugin]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e141fffbec6c763cd7d43230f7c1f68fe45f0c4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: git rev-parse HEAD
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m ruff check .
+      - run: python -m pytest --cov --cov-report=term-missing --cov-fail-under=90
+      - name: Dogfood CLI
+        run: |
+          typesafex check examples/demo.py --mode warn
+          if typesafex check examples/demo.py --ci; then
+            echo "expected demo to fail CI"; exit 1
+          fi
