@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8376f630e4e4938b2502334c9e225ce92b027d32
+          ref: 838a4fcfec9efb889d63b98864c4c6dace2daca2
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -36,7 +36,7 @@ jobs:
           tail -n 35 "$RUNNER_TEMP/baseline.log"
           test "$result" -eq 1
           grep '4 failed' "$RUNNER_TEMP/baseline.log"
-          git checkout --detach 8376f630e4e4938b2502334c9e225ce92b027d32
+          git checkout --detach 838a4fcfec9efb889d63b98864c4c6dace2daca2
       - run: python -m ruff check .
       - run: python -m pytest --cov --cov-report=term-missing --cov-fail-under=90
       - name: Dogfood CLI
