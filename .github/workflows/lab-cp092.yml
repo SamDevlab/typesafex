@@ -1,0 +1,49 @@
+name: Lab HTML report qualification
+on:
+  push:
+    branches: [lab/cp092-html-qualification]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8376f630e4e4938b2502334c9e225ce92b027d32
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: git rev-parse HEAD
+      - run: python -m pip install -e ".[dev]"
+      - name: Reproduce missing CLI report on original source
+        if: matrix.python == '3.13'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin d47a37e1418f7fc5b1be1722c1bbe119afa5a059
+          git checkout --detach d47a37e1418f7fc5b1be1722c1bbe119afa5a059
+          set +e
+          python -m pytest tests/test_html_report.py -k test_cli_html_report -o addopts='' -q > "$RUNNER_TEMP/baseline.log" 2>&1
+          result=$?
+          set -e
+          tail -n 35 "$RUNNER_TEMP/baseline.log"
+          test "$result" -eq 1
+          grep '4 failed' "$RUNNER_TEMP/baseline.log"
+          git checkout --detach 8376f630e4e4938b2502334c9e225ce92b027d32
+      - run: python -m ruff check .
+      - run: python -m pytest --cov --cov-report=term-missing --cov-fail-under=90
+      - name: Dogfood CLI
+        run: |
+          typesafex check examples/demo.py --mode warn --report-html "$RUNNER_TEMP/warn.html"
+          if typesafex check examples/demo.py --ci --report-html "$RUNNER_TEMP/strict.html"; then
+            echo "expected the demo to fail CI"; exit 1
+          fi
+          test -s "$RUNNER_TEMP/warn.html"
+          test -s "$RUNNER_TEMP/strict.html"
