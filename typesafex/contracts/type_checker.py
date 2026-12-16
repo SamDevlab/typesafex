@@ -168,6 +168,11 @@ class TypeChecker:
         for name, value in bound.arguments.items():
             if name in hints and name != "return":
                 expected = hints[name]
+                kind = sig.parameters[name].kind
+                if kind is inspect.Parameter.VAR_POSITIONAL:
+                    expected = tuple[expected, ...]
+                elif kind is inspect.Parameter.VAR_KEYWORD:
+                    expected = dict[str, expected]
                 if not TypeChecker._valid_type(value, expected):
                     found[name] = [value, f"Argument {TypeChecker.explain(value, expected, name)}"]
         return found
