@@ -31,7 +31,7 @@ def test_exhaustive_scalar_contracts(function, keyword):
         for values in itertools.product(domain, repeat=size):
             expected = all(isinstance(value, int) for value in values)
             args = () if keyword else values
-            kwargs = dict(zip((f"k{i}" for i in range(size)), values)) if keyword else {}
+            kwargs = dict(zip((f"k{i}" for i in range(size)), values, strict=True)) if keyword else {}
             result = TypeChecker.validate_args(function, *args, **kwargs)
             assert (not result) == expected, (values, result)
             if not expected:
