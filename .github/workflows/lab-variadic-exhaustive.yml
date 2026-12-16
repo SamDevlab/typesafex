@@ -1,0 +1,30 @@
+name: Variadic exhaustive and cross-platform qualification
+on:
+  push:
+    branches: [lab/technical-cycle-cp34-36-variadic-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Exhaustive oracle and package checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -e '.[dev]'
+          python -m pytest tests/test_lab_variadic_exhaustive.py -o addopts='' -q
+          python -m pytest --cov --cov-fail-under=90
+          python -m ruff check .
