@@ -1,0 +1,37 @@
+name: Independent contribution qualification
+on:
+  push:
+    branches: [lab/technical-cycle-cp23-27]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        head:
+          - a9c1e43c36e8a7907d756f274ba0c903a92cfa16
+          - 8f7be6dbb95db891f7d05ce94f6773c51dc2d6e8
+          - 9ed269e2e90816943db752811297540c971fe84c
+          - 838a4fcfec9efb889d63b98864c4c6dace2daca2
+          - 11be7c38e8fa96fa50343ca87437c0d4cb632e9c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Exact contribution checkout and official gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout --detach "${{ matrix.head }}"
+          test "$(git rev-parse HEAD)" = "${{ matrix.head }}"
+          python -m pip install -e '.[dev]'
+          python -m pytest --cov --cov-fail-under=90
+          python -m ruff check .
