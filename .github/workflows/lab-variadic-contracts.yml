@@ -1,0 +1,39 @@
+name: Variadic contract diagnostic
+on:
+  push:
+    branches: [lab/technical-cycle-variadic-contracts]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Differential and complete regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -e '.[dev]'
+          p=typesafex/contracts/type_checker.py
+          cp "$p" /tmp/candidate.py
+          git show 7459226a1e3841ff4317cc170be91a5e41b8d25b:"$p" > "$p"
+          set +e
+          python -m pytest tests/test_lab_variadic_contracts.py -o addopts='' -q
+          code=$?
+          set -e
+          echo BASELINE_EXIT=$code
+          cp /tmp/candidate.py "$p"
+          python -m pytest tests/test_lab_variadic_contracts.py -o addopts='' -q
+          python -m pytest --cov --cov-fail-under=90
+          python -m ruff check .
