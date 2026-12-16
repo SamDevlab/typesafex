@@ -1,0 +1,49 @@
+name: CP354 TypeSafeX upstream qualification
+on:
+  push:
+    branches: [lab/cp354-typesafex-matrix]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 26
+            head: a9c1e43c36e8a7907d756f274ba0c903a92cfa16
+          - pr: 29
+            head: 8f7be6dbb95db891f7d05ce94f6773c51dc2d6e8
+          - pr: 30
+            head: 9ed269e2e90816943db752811297540c971fe84c
+          - pr: 31
+            head: 838a4fcfec9efb889d63b98864c4c6dace2daca2
+          - pr: 32
+            head: 11be7c38e8fa96fa50343ca87437c0d4cb632e9c
+    env:
+      BASE: 7459226a1e3841ff4317cc170be91a5e41b8d25b
+      HEAD_SHA: ${{ matrix.head }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Nouman-blip/typesafex
+          ref: 7459226a1e3841ff4317cc170be91a5e41b8d25b
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Trial merge
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE"
+          git fetch --no-tags https://github.com/SamDevlab/typesafex.git "$HEAD_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          git -c user.name=Qualification -c user.email=qualification@example.invalid merge --no-commit --no-ff "$HEAD_SHA"
+          git diff --cached --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest --cov --cov-fail-under=90 -o addopts='' -q
+      - run: python -m ruff check .
+      - run: typesafex version
